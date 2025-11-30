@@ -43,3 +43,34 @@ The application follows a modular design, separating the core logic from the use
 ### 3. Compression
 -   **Algorithm:** **zlib**.
     -   Standard DEFLATE compression is applied to the plaintext before encryption to maximize embedding capacity and add a slight layer of obfuscation.
+
+## Function Reference
+
+### Utility Functions
+-   **`to_binary(data)`**: Converts input data (string, bytes, or integer) into a binary string representation (0s and 1s).
+-   **`from_bits_to_bytes(bitstring)`**: Converts a string of bits back into a bytes object. Handles padding if the bitstring length is not a multiple of 8.
+
+### Compression Helpers
+-   **`compress_data(data_bytes)`**: Compresses the input bytes using `zlib` to reduce payload size.
+-   **`decompress_data(data_bytes)`**: Decompresses `zlib`-compressed bytes back to their original form.
+
+### Encryption Helpers
+-   **`derive_key(password, salt)`**: Derives a 32-byte AES key from the given password and salt using PBKDF2 (HMAC-SHA256) with 200,000 iterations.
+-   **`encrypt_payload(plaintext_bytes, password)`**: Encrypts the data using AES-GCM. Generates a random salt and nonce, derives the key, and returns a structured payload containing the magic header, version, flag, length, salt, nonce, tag, and ciphertext.
+-   **`try_decrypt_payload(payload_bytes, password)`**: Parses the encrypted payload to extract metadata (salt, nonce, tag) and ciphertext. Derives the key and attempts to decrypt and verify the data. Raises `ValueError` if the password is wrong or data is corrupted.
+
+### Pixel Selection
+-   **`ga_pixel_selection(width, height, password="")`**: Implements the "Genetic Algorithm" (or rather, a deterministic shuffle) for pixel selection. Uses the password to seed a random number generator, creating a unique, reproducible order of pixel indices for embedding/extraction.
+
+### Steganography Core
+-   **`encode_data_into_image(img, payload_bytes, password="")`**: Embeds the binary representation of the payload into the least significant bits (LSB) of the image pixels. Uses `ga_pixel_selection` to determine the embedding order. Checks if the image has enough capacity.
+-   **`extract_bits_from_image(img, password="")`**: Extracts the LSBs from all pixels in the order determined by `ga_pixel_selection` and returns them as a continuous bitstring.
+
+### GUI Class (`StegApp`)
+-   **`__init__(self)`**: Initializes the main Tkinter window and sets up the tabbed interface (Encode/Decode).
+-   **`build_encode_tab(self, parent)`**: Constructs the UI elements for the "Encode" tab (file input, message box, password field, buttons).
+-   **`build_decode_tab(self, parent)`**: Constructs the UI elements for the "Decode" tab.
+-   **`browse_image_encode(self)`**: Opens a file dialog for the user to select a cover image for encoding.
+-   **`encode_and_save(self)`**: Orchestrates the encoding process: validates inputs, compresses and encrypts the message, embeds it into the image, and saves the resulting stego image.
+-   **`browse_image_decode(self)`**: Opens a file dialog for the user to select a stego image for decoding.
+-   **`decode_image(self)`**: Orchestrates the decoding process: extracts bits from the image, parses the payload, decrypts and decompresses the data, and displays the secret message.
